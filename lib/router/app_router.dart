@@ -80,25 +80,16 @@ class AppRouter {
     initialLocation: PetalLinks.initialLocation ?? '/',
     refreshListenable: BackendApi.authState,
     redirect: (context, state) {
+      // Guest mode: the app opens straight to home without an account.
+      // Login stays available at /login for library, sync and profiles.
       if (state.uri.hasScheme || state.uri.path.startsWith('/open/')) {
         final destination = PetalLinks.destination(state.uri);
         if (destination == null) return '/';
-        if (BackendApi.authState.initializing || !BackendApi.authState.loggedIn) {
-          PetalLinks.remember(destination);
-          return BackendApi.authState.initializing ? '/offline' : '/login';
-        }
         return destination;
       }
-      final loggingIn = state.matchedLocation == '/login';
       final onOffline = state.matchedLocation == '/offline';
       if (state.matchedLocation == '/player' &&
           int.tryParse(state.uri.queryParameters['media'] ?? '') == null) return '/';
-
-      if (BackendApi.authState.initializing) {
-        return onOffline ? null : '/offline';
-      }
-
-      if (!BackendApi.authState.loggedIn && !loggingIn) return '/login';
 
       if (BackendApi.authState.loggedIn && onOffline) {
         return PetalLinks.takePending() ?? '/';
